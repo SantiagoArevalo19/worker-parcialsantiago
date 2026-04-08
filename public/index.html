@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Worker Monitor WS </title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="estilos.css">
+
+    <style>
+       
+        #task-log {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        #task-log::-webkit-scrollbar       { width: 6px; }
+        #task-log::-webkit-scrollbar-thumb {
+            background: linear-gradient(#6366f1, #2563eb);
+            border-radius: 10px;
+        }
+
+        .task-card {
+            padding: 14px 16px;
+            border-radius: 12px;
+            border: 1px solid rgba(226, 232, 240, 0.6);
+            background: rgba(241, 245, 249, 0.7);
+            border-left: 4px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: 0.25s ease;
+        }
+
+        .task-card:hover {
+            background: #e2e8f0;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.05);
+        }
+
+        .task-card.received    { border-left-color: #3b82f6; }
+        .task-card.processing  { border-left-color: #f59e0b; }
+        .task-card.sent-ok     { border-left-color: #22c55e; }
+        .task-card.sent-err    { border-left-color: #ef4444; }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .task-type {
+            font-weight: 600;
+            font-size: 14px;
+            color: #0f172a;
+        }
+
+        .task-id {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 400;
+        }
+
+        .task-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        .badge-received   { background: rgba(59,130,246,0.12);  color: #2563eb; }
+        .badge-processing { background: rgba(245,158,11,0.12);  color: #d97706; }
+        .badge-sent-ok    { background: rgba(34,197,94,0.12);   color: #16a34a; }
+        .badge-sent-err   { background: rgba(239,68,68,0.12);   color: #dc2626; }
+
+        .task-time {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .task-body {
+            font-size: 12px;
+            font-family: monospace;
+            background: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 8px;
+            padding: 8px 10px;
+            word-break: break-all;
+            white-space: pre-wrap;
+            max-height: 110px;
+            overflow-y: auto;
+            color: #334155;
+        }
+
+        .task-empty {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+            padding: 24px 0;
+        }
+
+        .task-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 4px;
+        }
+
+        .task-counter {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        #btn-clear {
+            font-size: 12px;
+            padding: 6px 14px;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.25s;
+        }
+
+        #btn-clear:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 6px 16px rgba(239,68,68,0.3);
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>⚡ Worker Monitor (WebSockets)</h1>
+
+    <!-- STATUS HEADER -->
+    <div class="header-status">
+        <span id="dot" class="status-dot offline"></span>
+        <strong id="statusText">Desconectado</strong>
+    </div>
+    <div class="last-update">
+        Última actualización: <span id="lastUpdate">—</span>
+    </div>
+
+    
+    <h2>Worker</h2>
+    <div class="info"><span class="label">ID</span><span id="id">—</span></div>
+    <div class="info"><span class="label">Estado conexión</span><span id="connected">—</span></div>
+    <div class="info"><span class="label">Timestamp</span><span id="time">—</span></div>
+    <div class="info"><span class="label">Load</span><span id="load">—</span></div>
+
+    
+    <h2>Capacidades</h2>
+    <ul id="capabilities"></ul>
+
+
+    <h2>Coordinadores</h2>
+    <div class="info"><span class="label">Actual</span><span id="current">—</span></div>
+    <h3>Lista</h3>
+    <ul id="list"></ul>
+
+    
+    <h2>Gestión</h2>
+    <div class="controls">
+        <input type="text" id="url" placeholder="https://coordinador-ngrok.dev">
+        <button onclick="changeCoordinator()">🔄Conectar-Cambiar</button>
+        <button class="btn-backup" onclick="addBackup()">➕ Backup</button>
+        <button onclick="loadStatus()">🔄 Refrescar</button>
+    </div>
+
+    
+    <h2>📋 Tareas en tiempo real</h2>
+
+    <div class="task-toolbar">
+        <span class="task-counter">Últimas <strong id="task-count">0</strong> tareas registradas</span>
+        <button id="btn-clear" onclick="clearTasksUI()">🗑 Limpiar vista</button>
+    </div>
+
+    <div id="task-log">
+        <div class="task-empty">Aún no hay tareas registradas</div>
+    </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+    
+    function showToast(msg) {
+        const t = document.getElementById("toast")
+        t.textContent = msg
+        t.classList.add("show")
+        setTimeout(() => t.classList.remove("show"), 3000)
+    }
+
+    
+    function estadoConexion(connected) {
+        return connected
+            ? '<span class="connected">🟢 Conectado</span>'
+            : '<span class="disconnected">🔴 Desconectado</span>'
+    }
+
+    function updateHeader(connected) {
+        const dot  = document.getElementById("dot")
+        const text = document.getElementById("statusText")
+        if (connected) {
+            dot.className    = "status-dot online"
+            text.textContent = "Conectado"
+        } else {
+            dot.className    = "status-dot offline"
+            text.textContent = "Desconectado"
+        }
+    }
+
+    
+    async function loadStatus() {
+        try {
+            const res  = await fetch("/status")
+            const data = await res.json()
+
+            document.getElementById("id").textContent      = data.id
+            document.getElementById("connected").innerHTML = estadoConexion(data.connected)
+            document.getElementById("time").textContent    = new Date(data.time).toLocaleString()
+            document.getElementById("load").textContent    = data.load ?? "N/A"
+            updateHeader(data.connected)
+
+           
+            const capList = document.getElementById("capabilities")
+            capList.innerHTML = ""
+            const caps = data.capabilities && data.capabilities.length > 0
+                ? data.capabilities
+                : ["Sin capacidades"]
+            caps.forEach(c => {
+                const li = document.createElement("li")
+                li.textContent = c
+                capList.appendChild(li)
+            })
+
+          
+            document.getElementById("current").textContent = data.currentCoordinator || "N/A"
+            const list = document.getElementById("list")
+            list.innerHTML = ""
+            if (!data.coordinators || data.coordinators.length === 0) {
+                const li = document.createElement("li")
+                li.textContent = "⚠️ Sin coordinadores disponibles"
+                list.appendChild(li)
+            } else {
+                data.coordinators.forEach(c => {
+                    const li = document.createElement("li")
+                    li.textContent = c + (c === data.currentCoordinator ? " ← actual" : "")
+                    if (c === data.currentCoordinator) li.classList.add("activo")
+                    list.appendChild(li)
+                })
+            }
+
+            document.getElementById("lastUpdate").textContent = new Date().toLocaleTimeString()
+
+        } catch {
+            showToast("❌ Error cargando estado")
+        }
+    }
+
+    
+    let uiCleared = false   
+
+    async function loadTasks() {
+        try {
+            const res   = await fetch("/tasks")
+            const tasks = await res.json()
+            const log   = document.getElementById("task-log")
+
+            document.getElementById("task-count").textContent = tasks.length
+
+            if (tasks.length === 0 || uiCleared) {
+                if (tasks.length === 0)
+                    log.innerHTML = '<div class="task-empty">Aún no hay tareas registradas</div>'
+                return
+            }
+
+            
+            uiCleared = false
+
+            log.innerHTML = ""
+
+            tasks.forEach(t => {
+                const card = document.createElement("div")
+
+                let cardClass, badgeClass, badgeLabel
+                if (t.direction === "received" && t.status === "processing") {
+                    cardClass  = "task-card processing"
+                    badgeClass = "task-badge badge-processing"
+                    badgeLabel = "⏳ Procesando"
+                } else if (t.direction === "received") {
+                    cardClass  = "task-card received"
+                    badgeClass = "task-badge badge-received"
+                    badgeLabel = "📥 Recibida"
+                } else if (t.direction === "sent" && t.status === "ok") {
+                    cardClass  = "task-card sent-ok"
+                    badgeClass = "task-badge badge-sent-ok"
+                    badgeLabel = "📤 Respondida OK"
+                } else {
+                    cardClass  = "task-card sent-err"
+                    badgeClass = "task-badge badge-sent-err"
+                    badgeLabel = "📤 Respondida ERROR"
+                }
+
+                
+                let bodyContent = ""
+                if (t.direction === "received") {
+                    bodyContent = JSON.stringify(t.payload ?? {}, null, 2)
+                } else {
+                    bodyContent = t.status === "ok"
+                        ? JSON.stringify(t.result ?? {}, null, 2)
+                        : (t.error ?? "Error desconocido")
+                }
+
+                card.className = cardClass
+                card.innerHTML = `
+                    <div class="task-header">
+                        <div>
+                            <span class="task-type">${escHtml(t.type || "task-result")}</span>
+                            <span class="task-id"> · ${escHtml(t.taskId)}</span>
+                        </div>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <span class="${badgeClass}">${badgeLabel}</span>
+                            <span class="task-time">${new Date(t.timestamp).toLocaleTimeString()}</span>
+                        </div>
+                    </div>
+                    <div class="task-body">${escHtml(bodyContent)}</div>
+                `
+                log.appendChild(card)
+            })
+
+        } catch { /* silencioso */ }
+    }
+
+    function escHtml(str) {
+        return String(str)
+            .replace(/&/g,"&amp;")
+            .replace(/</g,"&lt;")
+            .replace(/>/g,"&gt;")
+    }
+
+    function clearTasksUI() {
+        uiCleared = true
+        document.getElementById("task-log").innerHTML =
+            '<div class="task-empty">Vista limpiada — esperando nuevas tareas...</div>'
+        document.getElementById("task-count").textContent = "0"
+        showToast("🗑 Vista limpiada")
+    }
+
+    
+    async function changeCoordinator() {
+        const url = document.getElementById("url").value.trim()
+        if (!url) return showToast("⚠️ Ingresa una URL")
+        try {
+            const res = await fetch("/change-coordinator", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ newCoordinatorUrl: url })
+            })
+            if (res.ok) { showToast("✅ Coordinador cambiado"); loadStatus() }
+            else showToast("❌ Error al cambiar coordinador")
+        } catch { showToast("❌ Fallo de conexión") }
+    }
+
+    async function addBackup() {
+        const url = document.getElementById("url").value.trim()
+        if (!url) return showToast("⚠️ Ingresa una URL")
+        try {
+            const res = await fetch("/add-backup", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ backupUrl: url })
+            })
+            if (res.ok) { showToast("➕ Backup agregado"); loadStatus() }
+            else showToast("❌ Error al agregar backup")
+        } catch { showToast("❌ Fallo de conexión") }
+    }
+
+
+    setInterval(loadStatus, 2000)
+    setInterval(loadTasks,  2000)
+    loadStatus()
+    loadTasks()
+</script>
+
+</body>
+</html>

@@ -1,0 +1,233 @@
+
+body {
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #f8fafc, #eef2ff);
+    color: #0f172a;
+    margin: 0;
+}
+
+.container {
+    max-width: 950px;
+    margin: 40px auto;
+    padding: 35px;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(12px);
+    border-radius: 18px;
+    box-shadow:
+        0 10px 40px rgba(0, 0, 0, 0.08),
+        0 0 0 1px rgba(255, 255, 255, 0.4);
+    transition: 0.3s;
+}
+
+
+h1 {
+    text-align: center;
+    font-weight: 700;
+    font-size: 28px;
+    margin-bottom: 25px;
+    background: linear-gradient(90deg, #2563eb, #7c3aed);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+h2 {
+    margin-top: 30px;
+    padding-bottom: 6px;
+    font-weight: 600;
+    border-bottom: 1px solid #e2e8f0;
+    position: relative;
+}
+
+h2::after {
+    content: "";
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 40px;
+    height: 2px;
+    background: linear-gradient(90deg, #2563eb, #7c3aed);
+}
+
+.header-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+#statusText {
+    font-weight: 600;
+}
+
+.status-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+    transition: 0.3s;
+}
+
+.status-dot.online {
+    background: #22c55e;
+    box-shadow: 0 0 12px #22c55e;
+    animation: pulseGreen 1.5s infinite;
+}
+
+.status-dot.offline {
+    background: #ef4444;
+    box-shadow: 0 0 12px #ef4444;
+}
+
+@keyframes pulseGreen {
+    0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.6); }
+    70% { box-shadow: 0 0 0 12px rgba(34,197,94,0); }
+    100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+}
+
+
+.last-update {
+    font-size: 12px;
+    opacity: 0.7;
+    margin-bottom: 10px;
+}
+
+
+.info {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px 16px;
+    margin: 8px 0;
+    background: rgba(241, 245, 249, 0.7);
+    border-radius: 12px;
+    border: 1px solid rgba(226, 232, 240, 0.6);
+    transition: 0.25s ease;
+}
+
+.info:hover {
+    background: #e2e8f0;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.05);
+}
+
+.label {
+    font-weight: 500;
+    color: #475569;
+}
+
+ul {
+    list-style: none;
+    padding: 0;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+li {
+    padding: 12px;
+    margin-bottom: 8px;
+    background: rgba(241, 245, 249, 0.7);
+    border-radius: 10px;
+    border: 1px solid transparent;
+    transition: 0.25s;
+}
+
+li:hover {
+    background: #e2e8f0;
+    border-color: #c7d2fe;
+}
+
+.activo {
+    border-left: 4px solid #22c55e;
+    background: linear-gradient(90deg, #ecfdf5, #f0fdf4);
+    font-weight: 600;
+}
+
+
+.connected {
+    color: #16a34a;
+    font-weight: 600;
+}
+
+.disconnected {
+    color: #dc2626;
+    font-weight: 600;
+}
+
+
+.controls {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+
+input {
+    padding: 12px;
+    flex: 1;
+    min-width: 200px;
+    border-radius: 12px;
+    border: 1px solid #cbd5f5;
+    outline: none;
+    background: rgba(255,255,255,0.8);
+    transition: 0.25s;
+}
+
+input:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+}
+
+button {
+    padding: 11px 16px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.25s;
+    color: white;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+}
+
+button:hover {
+    transform: translateY(-2px) scale(1.02);
+    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+}
+
+.btn-backup {
+    background: linear-gradient(135deg, #f59e0b, #f97316);
+}
+
+button:last-child {
+    background: linear-gradient(135deg, #10b981, #059669);
+}
+
+
+#toast {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: white;
+    padding: 14px 22px;
+    border-radius: 12px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s ease;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+#toast.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+ul::-webkit-scrollbar {
+    width: 6px;
+}
+
+ul::-webkit-scrollbar-thumb {
+    background: linear-gradient(#6366f1, #2563eb);
+    border-radius: 10px;
+}
